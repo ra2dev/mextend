@@ -1,0 +1,10 @@
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+  workerd: true
+  sharp: true
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
+peerDependencyRules:
+  allowedVersions:
+    vite: "*"

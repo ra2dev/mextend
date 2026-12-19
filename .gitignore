@@ -158,3 +158,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+node_modules
+.void
+.wrangler
+.cloudflare
+.void-wrangler.jsonc
+.DS_Store

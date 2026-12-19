@@ -1,17 +1,14 @@
 import { defineHandler } from "void";
 import type { InferProps } from "void";
-import { db, desc } from "void/db";
-import { messages } from "@schema";
-import { createInsertSchema } from "void/drizzle-zod";
+import { db, asc } from "void/db";
+import { sheets } from "@schema";
 
 export type Props = InferProps<typeof loader>;
 
 export const loader = defineHandler(async () => {
-  const rows = await db.select().from(messages).orderBy(desc(messages.id));
-  return { messages: rows };
-});
-export const action = defineHandler.withValidator({
-  body: createInsertSchema(messages, { text: schema => schema.trim().min(1).max(1000) }).pick({ text: true }),
-})(async (_c, { body }) => {
-  await db.insert(messages).values(body);
+  const rows = await db
+    .select({ id: sheets.id, title: sheets.title })
+    .from(sheets)
+    .orderBy(asc(sheets.id));
+  return { sheets: rows };
 });

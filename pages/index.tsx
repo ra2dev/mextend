@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Spreadsheet from "react-spreadsheet";
-import type { CellBase, Matrix } from "react-spreadsheet";
+import type { CellBase, Matrix, SpreadsheetRef } from "react-spreadsheet";
 import { fetch } from "void/client";
 import { sheetContentSchema } from "../db/sheet-content";
 import type { SheetContent } from "../db/sheet-content";
 import type { Props } from "./index.server";
+import { useWindowCommands } from "./window-commands";
 import "./style.css";
 
 const NEW_SHEET_TITLE = "Untitled spreadsheet";
@@ -31,6 +32,7 @@ export default function HomePage({ sheets: initialSheets }: Props) {
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [error, setError] = useState<string | null>(null);
   const gridRef = useRef<Grid>([]);
+  const spreadsheetRef = useRef<SpreadsheetRef>(null);
 
   const report = useCallback((task: Promise<unknown>) => {
     void task.catch((error_: unknown) => setError(String(error_)));
@@ -147,6 +149,30 @@ export default function HomePage({ sheets: initialSheets }: Props) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeId, save, report]);
 
+  const setCellValue = (row: number, column: number, value: string | number | null) => {
+    setGrid((previous) =>
+      previous.map((cells, rowIndex) =>
+        rowIndex !== row
+          ? cells
+          : cells.map((cell, columnIndex) => (columnIndex === column ? { ...cell, value } : cell)),
+      ),
+    );
+    setStatus("unsaved");
+  };
+
+  useWindowCommands({
+    changePage: (id) => report(openSheet(id)),
+    createPage: () => report(createSheet()),
+    renamePage: (id, title) => report(finishRename(id, title)),
+    savePage: () => {
+      if (activeId !== null) {
+        report(save(activeId, gridRef.current));
+      }
+    },
+    focusCell: (row, column) => spreadsheetRef.current?.activate({ row, column }),
+    setCellValue,
+  });
+
   const activeSheet = sheets.find((sheet) => sheet.id === activeId);
 
   return (
@@ -224,6 +250,7 @@ export default function HomePage({ sheets: initialSheets }: Props) {
           </div>
         ) : (
           <Spreadsheet
+            ref={spreadsheetRef}
             data={grid}
             onChange={(next) => {
               setGrid(next);
